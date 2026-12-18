@@ -352,26 +352,26 @@ function isoWeekMonday(year, week) {
   return new Date(week1Mon + (week - 1) * 7 * 86400000);
 }
 
+function isoWeekKey(dt) {
+  const utc = new Date(Date.UTC(dt.getFullYear(), dt.getMonth(), dt.getDate()));
+  const dayNum = utc.getUTCDay() || 7;
+  utc.setUTCDate(utc.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(utc.getUTCFullYear(), 0, 1));
+  const weekNo = Math.ceil((((utc - yearStart) / 86400000) + 1) / 7);
+  return `${utc.getUTCFullYear()}${String(weekNo).padStart(2, '0')}`;
+}
+
 function currentMonthFC(artno) {
   if (!DATA || !DATA.fc_weekly) return null;
   const fc = DATA.fc_weekly[artno] || DATA.fc_weekly[artno.replace(/^0+/, '')];
   if (!fc) return null;
 
-  // Current ISO week
+  // Build target set: current ISO week and next 3 weeks (4 weeks total, handles 52/53-week years)
   const now = new Date();
-  const jan4 = Date.UTC(now.getFullYear(), 0, 4);
-  const jan4dow = new Date(jan4).getUTCDay() || 7;
-  const week1Mon = jan4 - (jan4dow - 1) * 86400000;
-  const curWk = Math.ceil((now - week1Mon) / (7 * 86400000)) + 1;
-  const curYr = now.getFullYear();
-
-  // Build target set: current week and 3 weeks back (4 weeks total)
   const targets = new Set();
   for (let i = 0; i < 4; i++) {
-    let wk = curWk - i;
-    let yr = curYr;
-    if (wk <= 0) { yr -= 1; wk += 52; }
-    targets.add(`${yr}${String(wk).padStart(2,'0')}`);
+    const dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i * 7);
+    targets.add(isoWeekKey(dt));
   }
 
   let total = 0, count = 0;
